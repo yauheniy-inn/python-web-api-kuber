@@ -1,0 +1,70 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: rotator-script
+data:
+  rotate.py: |
+    import os
+    import random
+    import string
+    import base64
+    import datetime
+    from kubernetes import client, config
+    from rethinkdb import r
+
+    def main():
+        config.load_incluster_config()
+        api = client.CoreV1Api()
+        apps_api = client.AppsV1Api()
+
+        namespace = "proxy-app"
+        secret_name = "rethinkdb-credentials"
+        deployment_name = "web-deployment"
+        statefulset_name = "rethinkdb"
+
+        try:
+            secret = api.read_namespaced_secret(name=secret_name, namespace=namespace)
+            current_user = base64.b64decode(secret.data['RETHINKDB_USER']).decode('utf-8')
+            current_password = base64.b64decode(secret.data['RETHINKDB_PASSWORD']).decode('utf-8')
+        except Exception as e:
+            print(f"Error reading secret: {e}")
+            exit(1)
+
+        new_password = ''.join(random.choices(string.ascii_letters + string.digits, k=20))
+        print("Generated new password.")
+
+        try:
+            print("Attempting to connect with old password to update...")
+            conn = r.connect(host='rethinkdb-service', port=28015, user=current_user, password=current_password)
+            r.db('rethinkdb').table('users').get('admin').update({'password': new_password}).run(conn)
+            conn.close()
+            print("Successfully updated password in the running RethinkDB instance.")
+        except Exception as e:
+            print(f"Could not connect with old password (this is expected if pod has already restarted): {e}")
+
+        secret.data['RETHINKDB_PASSWORD'] = base64.b64encode(new_password.encode('utf-8')).decode('utf-8')
+        api.replace_namespaced_secret(name=secret_name, namespace=namespace, body=secret)
+        print("Successfully patched Kubernetes secret with the new password.")
+
+        # Use a standard ISO 8601 string for the timestamp
+        timestamp = datetime.datetime.utcnow().strftime('%Y-%m-%dT%H:%M:%SZ')
+        patch_body = {
+            "spec": {
+                "template": {
+                    "metadata": {
+                        "annotations": {
+                            "kubectl.kubernetes.io/restartedAt": timestamp
+                        }
+                    }
+                }
+            }
+        }
+        
+        apps_api.patch_namespaced_stateful_set(name=statefulset_name, namespace=namespace, body=patch_body)
+        print(f"Triggered rolling update for statefulset '{statefulset_name}'.")
+
+        apps_api.patch_namespaced_deployment(name=deployment_name, namespace=namespace, body=patch_body)
+        print(f"Triggered rolling update for deployment '{deployment_name}'.")
+
+    if __name__ == '__main__':
+        main()

@@ -1,0 +1,46 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: rethinkdb
+spec:
+  serviceName: "rethinkdb-service"
+  replicas: 1
+  selector:
+    matchLabels:
+      app: rethinkdb
+  template:
+    metadata:
+      labels:
+        app: rethinkdb
+    spec:
+      containers:
+      - name: rethinkdb
+        image: rethinkdb:latest
+        ports:
+        - containerPort: 8080
+          name: web-ui
+        - containerPort: 28015
+          name: driver
+        - containerPort: 29015
+          name: cluster
+        command:
+        - "/bin/sh"
+        - "-c"
+        - "rethinkdb --bind all --initial-password \"$RETHINKDB_PASSWORD\""
+        env:
+        - name: RETHINKDB_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: rethinkdb-credentials
+              key: RETHINKDB_PASSWORD
+        volumeMounts:
+        - name: rethinkdb-data
+          mountPath: /data
+  volumeClaimTemplates:
+  - metadata:
+      name: rethinkdb-data
+    spec:
+      accessModes: [ "ReadWriteOnce" ]
+      resources:
+        requests:
+          storage: 1Gi

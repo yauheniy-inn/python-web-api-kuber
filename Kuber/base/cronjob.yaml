@@ -1,0 +1,28 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: rethinkdb-credential-rotator
+spec:
+  schedule: "*/1 * * * *"
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          serviceAccountName: credential-rotator-sa
+          containers:
+          - name: rotator
+            image: python:3.9-slim
+            command:
+            - "/bin/sh"
+            - "-c"
+            - |
+              pip install rethinkdb kubernetes
+              python /scripts/rotate.py
+            volumeMounts:
+            - name: rotator-script-volume
+              mountPath: /scripts
+          restartPolicy: OnFailure
+          volumes:
+          - name: rotator-script-volume
+            configMap:
+              name: rotator-script

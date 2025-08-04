@@ -1,0 +1,24 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: proxy-app
+resources:
+  - namespace.yaml
+  - backend-config.yaml
+  - rethinkdb-statefulset.yaml
+  - rethinkdb-service.yaml
+  - web-deployment.yaml
+  - web-service.yaml
+  - ingress.yaml
+  - rbac.yaml
+  - rotator-script-configmap.yaml
+  - cronjob.yaml
+secretGenerator:
+  - name: api-key-secret
+    envs:
+      - .env
+  - name: rethinkdb-credentials
+    literals:
+      - RETHINKDB_USER=admin
+      - RETHINKDB_PASSWORD=InitialPassword123!
+    options:
+      disableNameSuffixHash: true
