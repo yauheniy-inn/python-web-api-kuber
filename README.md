@@ -56,6 +56,7 @@ This project demonstrates the setup of a simple Python web server, containerized
     ```bash
     docker-compose up --build
     ```
+    ![Screenshot](https://github.com/yauheniy-inn/python-web-api-kuber/blob/873cd47156de57ce5c94edd3a7f6712c47ac3172/Images/Screenshot_1.png)
 
 #### Usage
 
@@ -117,6 +118,10 @@ curl "http://localhost:5000/search?q=gothic"
 }
 ```
 
+**DB entry:**
+
+![Screenshot](https://github.com/yauheniy-inn/python-web-api-kuber/blob/873cd47156de57ce5c94edd3a7f6712c47ac3172/Images/Screenshot_2.png)
+
 
 ---
 
@@ -149,6 +154,7 @@ This section covers orchestrating the application in a Kubernetes cluster, with 
     ```bash
     kubectl apply -k k8s/overlays/dev
     ```
+    ![Screenshot](https://github.com/yauheniy-inn/python-web-api-kuber/blob/873cd47156de57ce5c94edd3a7f6712c47ac3172/Images/Screenshot_3.png)
 
 #### Example Usage
 
@@ -162,6 +168,7 @@ This section covers orchestrating the application in a Kubernetes cluster, with 
     ```bash
     curl "http://<EXTERNAL_IP>/search?q=somefinegame"
     ```
+    ![Screenshot](https://github.com/yauheniy-inn/python-web-api-kuber/blob/873cd47156de57ce5c94edd3a7f6712c47ac3172/Images/Screenshot_5.png)
 
 # Environment: GCP & GKE Autopilot
 
@@ -175,6 +182,3 @@ Task was performed and tested using the Kubernetes cluster that was orchestrated
 * **Caching Layer**: Introduce a Redis cache to store results from the GameBrain API, reducing latency and the number of external requests.
 * **Monitoring & Logging**: Integrate Prometheus and Grafana for monitoring application metrics and Loki for centralized log aggregation.
 * **Update Kustomize Configuration**: Refactor the Kustomize overlay files to use the resources field instead of the bases field to align with current best practices.
-
-<img src="https://gitlab.com/python-web-api-kuber/python-web-api-kuber/-/blob/fd3e121da988c649750a4c6bb05aea5a4c79aee8/Images/Screenshot_2025-08-04_145041.png">
-
